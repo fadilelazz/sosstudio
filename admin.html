@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>SOS Studio Admin</title>
+<style>
+:root{--bg:#050505;--glass:rgba(255,255,255,.06);--hi:rgba(255,255,255,.12);--edge:rgba(255,255,255,.14);--text:#fafafa;--muted:#a1a1aa;--font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box;margin:0}
+body{background:radial-gradient(60vmax 40vmax at 80% -10%,rgba(255,255,255,.09),transparent 60%),var(--bg);color:var(--muted);font:400 .95rem/1.55 var(--font);min-height:100vh}
+h1,h2{color:var(--text);letter-spacing:-.02em}
+.top{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:space-between;padding:.8rem 1rem;background:rgba(10,10,10,.85);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--edge)}
+.top h1{font-size:1.1rem}
+.row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.btn{padding:.5rem 1rem;border-radius:999px;border:1px solid var(--edge);background:var(--hi);color:var(--text);font:600 .85rem var(--font);cursor:pointer;text-decoration:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.btn:hover{background:rgba(255,255,255,.2)}
+.btn.primary{background:linear-gradient(135deg,#fff,#cfcfd4 55%,#8a8a93);color:#0a0a0a;border-color:transparent}
+.btn.danger:hover{background:#7f1d1d}
+.btn.sm{padding:.3rem .7rem;font-size:.78rem}
+.layout{display:grid;grid-template-columns:300px 1fr;gap:1rem;padding:1rem;max-width:1200px;margin:auto}
+.box{background:var(--glass);border:1px solid var(--edge);border-radius:18px;padding:1rem;box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+.item{display:flex;align-items:center;gap:.4rem;padding:.55rem .6rem;border-radius:12px;border:1px solid transparent;cursor:pointer}
+.item:hover{background:var(--glass)}
+.item.on{background:var(--hi);border-color:var(--edge);color:var(--text)}
+.item b{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{font-size:.7rem;padding:.05rem .5rem;border-radius:99px;border:1px solid var(--edge)}
+.dot.live{background:#fff;color:#0a0a0a}
+label{display:block;color:var(--text);font-weight:600;font-size:.82rem;margin:.9rem 0 .3rem}
+small{display:block;font-weight:400;color:var(--muted);font-size:.76rem}
+input[type=text],select,textarea{width:100%;padding:.6rem .75rem;border-radius:12px;border:1px solid var(--edge);background:rgba(0,0,0,.45);color:var(--text);font:inherit}
+textarea{min-height:90px;resize:vertical}textarea.code{font:.82rem/1.5 var(--mono);min-height:200px}
+input:focus,select:focus,textarea:focus,.btn:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+.chk{display:flex;gap:.5rem;align-items:center;margin-top:1.6rem;color:var(--text);font-weight:600}
+h2{font-size:1rem;margin:1.6rem 0 .2rem;padding-top:1rem;border-top:1px solid var(--edge)}
+#msg{font-size:.82rem}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div id="login" class="box" style="max-width:380px;margin:18vh auto 0;display:none">
+  <h1 style="font-size:1.2rem;margin-bottom:.3rem">SOS Studio Admin</h1>
+  <p>Enter your admin password.</p>
+  <label for="pw">Password</label>
+  <input type="password" id="pw" autocomplete="current-password" style="width:100%;padding:.6rem .75rem;border-radius:12px;border:1px solid var(--edge);background:rgba(0,0,0,.45);color:#fff;font:inherit">
+  <p id="loginMsg" style="color:#fca5a5;min-height:1.4em;margin-top:.6rem"></p>
+  <button class="btn primary" id="loginBtn" style="width:100%">Log in</button>
+</div>
+
+<div id="app" hidden>
+<div class="top">
+  <h1>SOS Studio Admin</h1>
+  <div class="row">
+    <span id="msg"></span>
+    <a class="btn" href="index.html" target="_blank" rel="noopener">View site</a>
+    <button class="btn" id="reset">Discard changes</button>
+    <button class="btn primary" id="export">Save &amp; publish</button>
+    <button class="btn" id="logout">Log out</button>
+  </div>
+</div>
+
+<div class="layout">
+  <aside class="box">
+    <div class="row" style="justify-content:space-between;margin-bottom:.6rem">
+      <strong style="color:#fff">Assets</strong>
+      <button class="btn sm primary" id="add">Add asset</button>
+    </div>
+    <div id="list"></div>
+    <label for="store">Asset Store link (all buttons)</label>
+    <input type="text" id="store" placeholder="https://assetstore.unity.com/...">
+  </aside>
+
+  <main class="box" id="form"></main>
+</div>
+
+</div>
+<script src="assets.js"></script>
+<script type="module" src="admin.js"></script>
+</body>
+</html>
