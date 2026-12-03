@@ -17,7 +17,15 @@ async function load() {
 const get = (o, p) => p.split(".").reduce((x, k) => x?.[k], o);
 const set = (o, p, v) => { const k = p.split("."); const last = k.pop(); k.reduce((x, key) => x[key], o)[last] = v; };
 const slug = s => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "asset";
-const docsTemplate = () => ({ intro: "", steps: [], codeIntro: "", code: "", notes: [] });
+const TABS = [["setup", "Setup"], ["api", "C# API"], ["rg", "Render Graph"]];
+const tabsTemplate = () => Object.fromEntries(TABS.map(([k]) => [k, { show: true, shots: [] }]));
+const docsTemplate = () => ({ intro: "", steps: [], codeIntro: "", code: "", notes: [], tabs: tabsTemplate() });
+// Make sure older data has the per-tab settings
+function ensureTabs(a) {
+  if (!a.docs) return;
+  a.docs.tabs = Object.assign(tabsTemplate(), a.docs.tabs || {});
+  TABS.forEach(([k]) => { const t = a.docs.tabs[k]; t.show = t.show !== false; t.shots = t.shots || []; });
+}
 
 function setMsg(t) { $("#msg").textContent = t; }
 function save(note) { dirty = true; setMsg("Unsaved changes. Click Save & publish."); }
@@ -44,9 +52,28 @@ function field(a, label, path, kind = "", hint = "", tag = "input") {
   return `<label>${label}${h}</label>${ctl}`;
 }
 
+// Screenshot editor for one docs tab (uploads from your computer)
+function shotsEditor(a, k) {
+  const shots = a.docs.tabs[k].shots;
+  return `<label>Screenshots for this tab<small>Optional. Upload from your computer (PNG, JPG, WEBP). Max 8.</small></label>
+    <div class="shots-ed">${shots.map((s, i) => `<div class="shot"><img src="${esc(s.url)}" alt="">
+      <input type="text" data-p="docs.tabs.${k}.shots.${i}.caption" placeholder="Caption (optional)" value="${esc(s.caption)}">
+      <button class="btn sm" data-act="rmshot" data-tab="${k}" data-i="${i}">Remove</button></div>`).join("")}</div>
+    ${shots.length < 8 ? `<label class="btn sm">Add screenshots<input type="file" accept="image/*" multiple hidden data-upload="shots" data-tab="${k}"></label>` : ""}`;
+}
+
 function renderForm() {
   const a = state.assets[sel];
   if (!a) { $("#form").innerHTML = "<p>Add an asset to start.</p>"; return; }
+  ensureTabs(a);
+  const tabBlock = ([k, label]) => {
+    const t = a.docs.tabs[k];
+    const body = k === "setup" ? field(a, "Setup steps", "docs.steps", "lines", "One step per line. You can use &lt;strong&gt;bold&lt;/strong&gt;.", "textarea")
+      : k === "api" ? field(a, "API intro", "docs.codeIntro", "", "", "textarea") + field(a, "C# code (Copy button)", "docs.code", "", "", "textarea")
+      : field(a, "Compatibility notes", "docs.notes", "lines", "One note per line. Use &lt;code&gt;text&lt;/code&gt; for code.", "textarea");
+    return `<div class="tabbox"><label class="chk" style="margin-top:0"><input type="checkbox" data-p="docs.tabs.${k}.show" data-rr="1" ${t.show ? "checked" : ""}> Show the "${label}" tab</label>
+      ${t.show ? body + shotsEditor(a, k) : "<small style='margin-top:.4rem'>Hidden on the site. Content is kept.</small>"}</div>`;
+  };
   $("#form").innerHTML = `
     <div class="row" style="justify-content:space-between">
       <h1 style="font-size:1.2rem">${esc(a.name) || "Untitled"}</h1>
@@ -60,21 +87,20 @@ function renderForm() {
     ${field(a, "Name", "name")}
     ${field(a, "Description", "description", "", "", "textarea")}
     ${field(a, "Tags", "tags", "csv", "Separate with commas.")}
+
+    <label>Card screenshot<small>Upload from your computer. Shown on the asset card.</small></label>
+    ${a.image ? `<img class="prev" src="${esc(a.image)}" alt="">` : ""}
+    <div class="row"><label class="btn sm" style="margin:0">${a.image ? "Replace" : "Upload"} screenshot<input type="file" accept="image/*" hidden data-upload="card"></label>
+      ${a.image ? `<button class="btn sm" data-act="rmcard">Remove</button>` : ""}</div>
     <div class="two">
-      <div>${field(a, "Screenshot", "image", "", "Put the file in the img folder, e.g. img/shot.jpg. Leave empty for a placeholder.")}</div>
       <div>${field(a, "Card symbol", "glyph", "", "Shown when there is no screenshot.")}</div>
+      <div>${field(a, "Asset Store link for this asset", "storeUrl", "", "Leave empty to use the global link.")}</div>
     </div>
-    ${field(a, "Asset Store link for this asset", "storeUrl", "", "Leave empty to use the global link.")}
-    ${field(a, "ID", "id", "", "Unique, no spaces. Used internally.")}
+    ${field(a, "ID", "id", "", "Unique. Use a-z, 0-9 and dashes only.")}
 
     <h2>Documentation</h2>
     <label class="chk" style="margin-top:.4rem"><input type="checkbox" id="hasDocs" ${a.docs ? "checked" : ""}> This asset has documentation (adds Quick Docs and a docs tab)</label>
-    ${a.docs ? `
-      ${field(a, "Intro", "docs.intro", "", "", "textarea")}
-      ${field(a, "Setup steps", "docs.steps", "lines", "One step per line. You can use &lt;strong&gt;bold&lt;/strong&gt;.", "textarea")}
-      ${field(a, "API intro", "docs.codeIntro", "", "", "textarea")}
-      ${field(a, "C# code (Copy button)", "docs.code", "", "", "textarea")}
-      ${field(a, "Render Graph / compatibility notes", "docs.notes", "lines", "One note per line. Use &lt;code&gt;text&lt;/code&gt; for code.", "textarea")}` : ""}`;
+    ${a.docs ? field(a, "Intro", "docs.intro", "", "", "textarea") + TABS.map(tabBlock).join("") : ""}`;
 }
 
 function renderAll() { renderList(); renderForm(); }
@@ -87,6 +113,7 @@ $("#form").addEventListener("input", e => {
   if (k === "lines") v = v.split("\n").map(x => x.trim()).filter(Boolean);
   if (k === "csv") v = v.split(",").map(x => x.trim()).filter(Boolean);
   set(a, el.dataset.p, v); save();
+  if (el.dataset.rr) { renderForm(); return; }
   if (["name", "status"].includes(el.dataset.p)) { renderList(); if (el.dataset.p === "name") $("#form h1").textContent = v || "Untitled"; }
 });
 $("#form").addEventListener("change", e => {
@@ -96,6 +123,8 @@ $("#form").addEventListener("change", e => {
 $("#form").addEventListener("click", e => {
   const act = e.target.dataset.act, a = state.assets[sel];
   if (act === "del" && confirm(`Delete "${a.name}"?`)) { state.assets.splice(sel, 1); sel = Math.max(0, sel - 1); save(); renderAll(); }
+  if (act === "rmshot") { a.docs.tabs[e.target.dataset.tab].shots.splice(+e.target.dataset.i, 1); save(); renderForm(); }
+  if (act === "rmcard") { a.image = ""; save(); renderForm(); }
   if (act === "dup") { const c = clone(a); c.name += " copy"; c.id = slug(c.name) + "-" + Date.now().toString(36).slice(-3); state.assets.splice(sel + 1, 0, c); sel++; save(); renderAll(); }
 });
 $("#list").addEventListener("click", e => {
@@ -127,6 +156,39 @@ $("#export").onclick = async () => {
   } catch (e) { setMsg("Not saved: network error."); }
 };
 addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+/* ---------------- Screenshot uploads ---------------- */
+// Shrinks the image in the browser (max 1600px wide, WEBP) then sends it to the secure upload function.
+async function uploadImage(file) {
+  if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) throw new Error("Use a PNG, JPG or WEBP image.");
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, 1600 / bmp.width), c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  const to = (type, q) => new Promise(r => c.toBlob(r, type, q));
+  let blob = await to("image/webp", .85);
+  if (!blob || blob.type !== "image/webp") blob = await to("image/jpeg", .85);
+  if (blob.size > 3e6) blob = await to("image/jpeg", .7);
+  const r = await fetch("/api/upload", { method: "POST", headers: { authorization: "Bearer " + token, "content-type": blob.type }, body: blob });
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 401) { showLogin("Session expired. Log in again."); throw new Error("Session expired"); }
+  if (!r.ok) throw new Error(d.error || "Upload failed");
+  return d.url;
+}
+$("#form").addEventListener("change", async e => {
+  const el = e.target, a = state.assets[sel];
+  if (!el.dataset.upload || !el.files.length) return;
+  const files = [...el.files]; el.value = "";
+  try {
+    for (const f of files) {
+      setMsg("Uploading...");
+      const url = await uploadImage(f);
+      if (el.dataset.upload === "card") a.image = url;
+      else { const shots = a.docs.tabs[el.dataset.tab].shots; if (shots.length < 8) shots.push({ url, caption: "" }); }
+    }
+    save(); renderForm();
+  } catch (err) { setMsg("Upload failed: " + err.message); }
+});
 
 /* ---------------- Login ---------------- */
 function showLogin(msg = "") {

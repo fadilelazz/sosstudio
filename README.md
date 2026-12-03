@@ -20,3 +20,8 @@ The live site updates in about 30 seconds. No file downloads needed.
 - Rename admin.html and admin.js to something unguessable (update the script tag).
 - Change ADMIN_PASSWORD / SESSION_SECRET any time; changing SESSION_SECRET logs everyone out.
 - Put the logo at img/logo.png and screenshots in img/.
+
+## Screenshots
+Upload them in the admin panel (card screenshot, and per docs tab). Images are
+resized in your browser, stored on Netlify, and removed automatically when no
+asset uses them after you publish. No /img folder needed (img/logo.png is only for the navbar logo).

@@ -152,6 +152,9 @@ input[type=range]{width:100%;accent-color:var(--pink);height:28px;touch-action:p
 .doc .intro{max-width:64ch;margin-bottom:1.4rem}
 .doc .seg{margin-bottom:1.4rem}
 .pane[hidden]{display:none}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;margin-top:1.4rem}
+.shots figure{margin:0}.shots img{display:block;width:100%;height:auto;border-radius:16px;border:1px solid var(--edge);background:#0a0a0a}
+.shots figcaption{font-size:.84rem;margin-top:.45rem}
 .doc ol{list-style:none;counter-reset:s;display:grid;gap:.7rem;max-width:760px}
 .doc ol li{counter-increment:s;position:relative;padding:.95rem 1rem .95rem 3.3rem;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid var(--edge)}
 .doc ol li::before{content:counter(s);position:absolute;left:.9rem;top:.9rem;width:1.7rem;height:1.7rem;border-radius:50%;background:var(--prism);color:#0a0a0a;font-weight:800;font-size:.8rem;display:grid;place-items:center}

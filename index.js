@@ -10,7 +10,7 @@ try {
 
 /* Safety: data is treated as untrusted when rendered. */
 const safeUrl = u => (typeof u === "string" && (u === "#" || /^https:\/\//.test(u))) ? u : "#";
-const safeImg = u => (typeof u === "string" && /^(img\/[\w./-]+|https:\/\/[^\s"'<>]+)$/.test(u)) ? u : "";
+const safeImg = u => (typeof u === "string" && /^(img\/[\w./-]+|\/api\/img\/[a-f0-9]{16}\.(png|jpg|webp)|https:\/\/[^\s"'<>]+)$/.test(u)) ? u : "";
 // Docs text: everything is escaped except a few harmless tags (strong, em, code)
 const rich = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]))
   .replace(/&lt;(\/?)(strong|em|code)&gt;/g, "<$1$2>");
@@ -39,18 +39,24 @@ function bindSeg(seg, onPick) {
 /* ============================ DOCS ============================ */
 // Used by both the Documentation tab and the Quick Docs modal
 function renderDocs(a) {
-  const d = a.docs;
-  return `<p class="intro">${rich(d.intro)}</p>
-    <div class="glass seg sub" role="tablist">${segHTML([["setup","Setup"],["api","C# API"],["rg","Render Graph"]], "setup")}</div>
-    <div class="pane" data-p="setup"><ol>${d.steps.map(s => `<li>${rich(s)}</li>`).join("")}</ol></div>
-    <div class="pane" data-p="api" hidden><p style="margin-bottom:.8rem">${rich(d.codeIntro)}</p>
-      <div class="codeblock"><div class="codebar"><span>C#</span><button class="copy" type="button">Copy</button></div><pre><code>${esc(d.code)}</code></pre></div></div>
-    <div class="pane" data-p="rg" hidden><ul>${d.notes.map(n => `<li>${rich(n)}</li>`).join("")}</ul></div>`;
+  const d = a.docs, T = d.tabs || {};
+  const on = k => T[k]?.show !== false;
+  const shots = k => (T[k]?.shots || []).filter(x => safeImg(x.url)).map(x =>
+    `<figure><a href="${esc(safeImg(x.url))}" target="_blank" rel="noopener"><img src="${esc(safeImg(x.url))}" alt="${esc(x.caption || "Screenshot")}" loading="lazy" decoding="async"></a>${x.caption ? `<figcaption>${esc(x.caption)}</figcaption>` : ""}</figure>`).join("");
+  const gallery = k => shots(k) ? `<div class="shots">${shots(k)}</div>` : "";
+  const tabs = [["setup", "Setup"], ["api", "C# API"], ["rg", "Render Graph"]].filter(([k]) => on(k));
+  const panes = {
+    setup: `<ol>${d.steps.map(s => `<li>${rich(s)}</li>`).join("")}</ol>${gallery("setup")}`,
+    api: `<p style="margin-bottom:.8rem">${rich(d.codeIntro)}</p><div class="codeblock"><div class="codebar"><span>C#</span><button class="copy" type="button">Copy</button></div><pre><code>${esc(d.code)}</code></pre></div>${gallery("api")}`,
+    rg: `<ul>${d.notes.map(n => `<li>${rich(n)}</li>`).join("")}</ul>${gallery("rg")}`
+  };
+  return `<p class="intro">${rich(d.intro)}</p>` + (tabs.length ? `<div class="glass seg sub" role="tablist">${segHTML(tabs, tabs[0][0])}</div>` +
+    tabs.map(([k], i) => `<div class="pane" data-p="${k}" ${i ? "hidden" : ""}>${panes[k]}</div>`).join("") : "");
 }
 // Sub-tabs inside any .doc container
 function mountDocs(box, a) {
   box.innerHTML = renderDocs(a);
-  const sub = $(".sub", box);
+  const sub = $(".sub", box); if (!sub) return;
   bindSeg(sub, id => box.querySelectorAll(".pane").forEach(p => p.hidden = p.dataset.p !== id));
   requestAnimationFrame(() => moveThumb(sub));
 }

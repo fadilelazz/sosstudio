@@ -32,7 +32,20 @@ export function verify(secret, token) {
 /* ---- Server-side validation: only known fields, strict types and sizes ---- */
 const S = (v, max, name) => { if (typeof v !== "string" || v.length > max) throw new Error(`${name} must be text under ${max} characters`); return v; };
 const L = (v, max, item, name) => { if (!Array.isArray(v) || v.length > max) throw new Error(`${name} has too many items`); return v.map(x => S(x, item, name)); };
-const U = (v, name) => { v = S(v ?? "", 500, name); if (v && v !== "#" && !/^https:\/\/[^\s"'<>]+$/.test(v) && !/^img\/[\w./-]+$/.test(v)) throw new Error(`${name} must start with https:// or img/`); return v; };
+const IMG = /^\/api\/img\/[a-f0-9]{16}\.(png|jpg|webp)$/;
+const U = (v, name) => { v = S(v ?? "", 500, name); if (v && v !== "#" && !/^https:\/\/[^\s"'<>]+$/.test(v) && !/^img\/[\w./-]+$/.test(v) && !IMG.test(v)) throw new Error(`${name} must be an uploaded image or https:// link`); return v; };
+
+// Per-tab settings: show/hide the tab and its screenshots
+function tabs(t = {}) {
+  const out = {};
+  for (const k of ["setup", "api", "rg"]) {
+    const x = t[k] || {};
+    const shots = Array.isArray(x.shots) ? x.shots : [];
+    if (shots.length > 8) throw new Error("Max 8 screenshots per tab");
+    out[k] = { show: x.show !== false, shots: shots.map(sh => ({ url: U(sh.url, "screenshot"), caption: S(sh.caption ?? "", 120, "caption") })) };
+  }
+  return out;
+}
 
 export function validate(d) {
   if (!d || typeof d !== "object" || !Array.isArray(d.assets) || d.assets.length > 50) throw new Error("Invalid data");
@@ -48,7 +61,7 @@ export function validate(d) {
       image: U(a.image, n + " image"), glyph: S(a.glyph ?? "", 6, n + " symbol"), storeUrl: U(a.storeUrl, n + " store link"),
       description: S(a.description ?? "", 600, n + " description"), tags: L(a.tags ?? [], 12, 40, n + " tags") };
     if (a.docs) out.docs = { intro: S(a.docs.intro ?? "", 2000, "intro"), steps: L(a.docs.steps ?? [], 20, 1000, "steps"),
-      codeIntro: S(a.docs.codeIntro ?? "", 1000, "API intro"), code: S(a.docs.code ?? "", 20000, "code"), notes: L(a.docs.notes ?? [], 20, 1000, "notes") };
+      codeIntro: S(a.docs.codeIntro ?? "", 1000, "API intro"), code: S(a.docs.code ?? "", 20000, "code"), notes: L(a.docs.notes ?? [], 20, 1000, "notes"), tabs: tabs(a.docs.tabs) };
     return out;
   });
   return { store: U(d.store || "#", "Store link"), assets };
